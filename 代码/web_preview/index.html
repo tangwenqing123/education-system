@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>智能英语学习系统</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f5f7fa; }
+
+/* ====== App 容器 ====== */
+.app-container { max-width: 420px; margin: 0 auto; background: #fff; min-height: 100vh; position: relative; box-shadow: 0 0 20px rgba(0,0,0,0.1); }
+
+/* ====== 页面 ====== */
+.page { display: none; padding-bottom: 60px; }
+.page.active { display: block; }
+
+/* ====== 顶部栏 ====== */
+.header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #fff; border-bottom: 1px solid #f0f0f0; position: sticky; top: 0; z-index: 100; }
+.header-title { font-size: 18px; font-weight: 600; }
+.header-actions { display: flex; gap: 8px; }
+
+/* ====== 底部导航 ====== */
+.bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 420px; max-width: 100%; background: #fff; display: flex; border-top: 1px solid #f0f0f0; z-index: 200; }
+.nav-item { flex: 1; text-align: center; padding: 8px 0; font-size: 11px; color: #909399; cursor: pointer; }
+.nav-item.active { color: #4A90D9; }
+.nav-item .icon { font-size: 22px; display: block; margin-bottom: 2px; }
+
+/* ====== 卡片 ====== */
+.card { background: #fff; border-radius: 12px; margin: 8px 16px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+.card-row { display: flex; align-items: center; }
+.card-title { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+
+/* ====== 按钮 ====== */
+.btn { display: inline-flex; align-items: center; justify-content: center; padding: 10px 24px; border-radius: 24px; font-size: 15px; font-weight: 600; cursor: pointer; border: none; }
+.btn-primary { background: #4A90D9; color: #fff; }
+.btn-outline { background: transparent; border: 1.5px solid #ddd; color: #333; }
+.btn-block { width: 100%; }
+.btn-large { padding: 14px 32px; font-size: 16px; }
+
+/* ====== 输入框 ====== */
+.input-group { background: #f5f7fa; border-radius: 14px; padding: 4px 16px; display: flex; align-items: center; margin-bottom: 16px; }
+.input-group input { flex: 1; border: none; background: transparent; padding: 14px 0; font-size: 16px; outline: none; }
+.input-group .code-btn { color: #4A90D9; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+
+/* ====== 用户信息 ====== */
+.user-row { display: flex; align-items: center; gap: 12px; }
+.avatar { width: 48px; height: 48px; border-radius: 24px; background: #e8f0fe; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+.user-info h3 { font-size: 16px; font-weight: 600; }
+.user-info p { font-size: 13px; color: #909399; margin-top: 2px; }
+.streak-badge { background: #fff7e6; padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; color: #fa8c16; }
+
+/* ====== 任务列表 ====== */
+.task-item { display: flex; align-items: center; padding: 12px 0; border-bottom: 1px solid #f5f5f5; gap: 12px; cursor: pointer; }
+.task-item:last-child { border: none; }
+.task-icon { width: 24px; height: 24px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.task-icon.done { background: #e8f8e8; }
+.task-icon.pending { background: #f5f5f5; }
+.task-info { flex: 1; }
+.task-info h4 { font-size: 15px; font-weight: 500; }
+.task-info p { font-size: 12px; color: #909399; }
+
+/* ====== 快捷入口 ====== */
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.grid-item { text-align: center; padding: 16px 0; cursor: pointer; }
+.grid-icon { width: 48px; height: 48px; border-radius: 16px; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px; font-size: 24px; }
+.grid-label { font-size: 13px; font-weight: 500; }
+
+/* ====== 年级选择器 ====== */
+.grade-selector { display: flex; gap: 8px; padding: 8px 16px; overflow-x: auto; }
+.grade-chip { padding: 6px 16px; border-radius: 20px; font-size: 14px; background: #f5f7fa; color: #666; white-space: nowrap; cursor: pointer; }
+.grade-chip.active { background: #4A90D9; color: #fff; }
+
+/* ====== 章节列表 ====== */
+.lesson-item { display: flex; align-items: center; padding: 14px 16px; border-bottom: 1px solid #f5f5f5; gap: 12px; cursor: pointer; }
+.lesson-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+.lesson-info { flex: 1; }
+.lesson-info h4 { font-size: 15px; font-weight: 500; }
+.lesson-info p { font-size: 12px; color: #909399; margin-top: 2px; }
+
+/* ====== 单句评测 ====== */
+.score-display { text-align: center; padding: 24px; }
+.score-num { font-size: 56px; font-weight: bold; color: #4A90D9; }
+.score-label { font-size: 14px; color: #909399; margin-top: 4px; }
+.dimension-row { display: flex; justify-content: space-around; margin-top: 20px; }
+.dim-item { text-align: center; }
+.dim-circle { width: 56px; height: 56px; border-radius: 28px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: bold; margin: 0 auto 4px; }
+.dim-label { font-size: 12px; color: #909399; }
+
+/* ====== 单词芯片 ====== */
+.word-chip { display: inline-flex; flex-direction: column; align-items: center; padding: 6px 12px; border-radius: 8px; margin: 4px; font-size: 14px; font-weight: 500; }
+
+/* ====== 对话气泡 ====== */
+.bubble-row { display: flex; margin-bottom: 12px; }
+.bubble-row.ai { justify-content: flex-start; }
+.bubble-row.user { justify-content: flex-end; }
+.bubble { max-width: 75%; padding: 12px 16px; border-radius: 16px; font-size: 15px; line-height: 1.5; }
+.bubble.ai { background: #fff; border: 1px solid #eee; border-bottom-left-radius: 4px; }
+.bubble.user { background: #4A90D9; color: #fff; border-bottom-right-radius: 4px; }
+.bubble .time { font-size: 11px; color: #999; margin-top: 4px; display: block; }
+.bubble.user .time { color: rgba(255,255,255,0.7); }
+
+/* ====== 语法纠正 ====== */
+.correction-card { background: #fff7e6; border: 1px solid #ffe7ba; border-radius: 12px; padding: 12px; margin-bottom: 8px; }
+.correction-title { font-size: 13px; color: #fa8c16; font-weight: 600; margin-bottom: 4px; }
+.correction-text { font-size: 14px; }
+.correction-detail { font-size: 12px; color: #999; margin-top: 4px; }
+
+/* ====== 学习报告 ====== */
+.stat-row { display: flex; justify-content: space-around; padding: 16px 0; }
+.stat-item { text-align: center; }
+.stat-num { font-size: 24px; font-weight: bold; color: #4A90D9; }
+.stat-label { font-size: 12px; color: #909399; margin-top: 4px; }
+.bar-row { display: flex; align-items: center; margin-bottom: 12px; gap: 12px; }
+.bar-label { width: 80px; font-size: 13px; color: #666; }
+.bar-track { flex: 1; height: 12px; background: #f0f0f0; border-radius: 6px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 6px; }
+
+/* ====== 登录页 ====== */
+.login-page { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 80vh; padding: 40px 24px; }
+.logo { width: 72px; height: 72px; border-radius: 20px; background: #4A90D9; display: flex; align-items: center; justify-content: center; font-size: 36px; margin-bottom: 16px; }
+.login-title { font-size: 24px; font-weight: bold; margin-bottom: 4px; }
+.login-sub { font-size: 15px; color: #909399; margin-bottom: 40px; }
+.agreement { font-size: 13px; color: #999; text-align: center; margin-top: 24px; }
+.agreement a { color: #4A90D9; text-decoration: none; }
+.skip-link { display: block; text-align: center; margin-top: 20px; color: #c0c4cc; font-size: 14px; cursor: pointer; }
+
+/* ====== 场景卡片 ====== */
+.scenario-card { display: flex; align-items: center; padding: 16px; border-radius: 12px; margin-bottom: 12px; cursor: pointer; border: 1px solid #f0f0f0; }
+.scenario-icon { font-size: 32px; margin-right: 16px; }
+.scenario-info { flex: 1; }
+.scenario-info h4 { font-size: 16px; font-weight: 600; }
+.scenario-info p { font-size: 12px; color: #909399; margin-top: 4px; }
+
+/* ====== 录音按钮 ====== */
+.record-btn { width: 64px; height: 64px; border-radius: 32px; display: flex; align-items: center; justify-content: center; margin: 0 auto; cursor: pointer; font-size: 28px; transition: all 0.3s; }
+.record-btn.idle { background: #4A90D9; color: #fff; }
+.record-btn.recording { background: #ff4d4f; color: #fff; animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(255,77,79,0.4)} 50%{box-shadow:0 0 0 12px rgba(255,77,79,0)} }
+
+/* ====== 弹窗 ====== */
+.modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 300; justify-content: center; align-items: flex-end; }
+.modal-overlay.show { display: flex; }
+.modal-content { background: #fff; border-radius: 20px 20px 0 0; width: 420px; max-width: 100%; padding: 24px; max-height: 80vh; overflow-y: auto; }
+</style>
+</head>
+<body>
+
+<div class="app-container" id="app">
+
+<!-- ====== 登录页 ====== -->
+<div class="page active" id="page-login">
+  <div class="login-page">
+    <div class="logo">📖</div>
+    <div class="login-title">智能英语学习</div>
+    <div class="login-sub">AI 让英语学习更简单</div>
+
+    <div style="width:100%">
+      <div class="input-group">
+        <span style="font-weight:500;margin-right:12px">+86</span>
+        <span style="width:1px;height:20px;background:#ddd;margin-right:12px"></span>
+        <input type="tel" placeholder="手机号" value="13800138000" id="phoneInput">
+      </div>
+      <div class="input-group" id="codeGroup" style="display:none">
+        <input type="text" placeholder="验证码" maxlength="6" id="codeInput">
+        <span class="code-btn" id="codeBtn">获取验证码</span>
+      </div>
+    </div>
+
+    <button class="btn btn-primary btn-block btn-large" onclick="sendCode()" id="loginBtn">获取验证码</button>
+
+    <button class="btn btn-outline btn-block btn-large" style="margin-top:12px" onclick="navigate('home')">
+      <span style="font-size:20px;margin-right:8px">💬</span> 微信一键登录
+    </button>
+
+    <div class="agreement">
+      登录即表示同意 <a href="#">《用户协议》</a> 和 <a href="#">《隐私政策》</a>
+    </div>
+    <div class="skip-link" onclick="navigate('home')">跳过登录，先看看 ></div>
+  </div>
+</div>
+
+<!-- ====== 首页 ====== -->
+<div class="page" id="page-home">
+  <div class="header">
+    <div class="header-title">智能英语学习</div>
+    <div class="header-actions">🔔</div>
+  </div>
+
+  <div style="padding:16px">
+    <!-- 用户信息 -->
+    <div class="card">
+      <div class="user-row">
+        <div class="avatar">👤</div>
+        <div class="user-info" style="flex:1">
+          <h3>小明同学</h3>
+          <p>三年级 · 已学习 15 天</p>
+        </div>
+        <div class="streak-badge">🔥 5天</div>
+      </div>
+    </div>
+
+    <!-- 年级选择 -->
+    <div class="grade-selector" style="padding:0;margin:12px 0">
+      <span class="grade-chip active">三年级</span>
+      <span class="grade-chip">四年级</span>
+      <span class="grade-chip">五年级</span>
+      <span class="grade-chip">六年级</span>
+      <span class="grade-chip">七年级</span>
+      <span class="grade-chip">八年级</span>
+    </div>
+
+    <!-- 今日任务 -->
+    <div class="card-title" style="padding:0 4px;margin-top:16px">今日学习任务</div>
+    <div class="card" style="padding:0 16px">
+      <div class="task-item" onclick="navigate('textbook')">
+        <div class="task-icon done">✅</div>
+        <div class="task-info"><h4>Unit 3 课文跟读</h4><p>Lesson 1 Hello!</p></div>
+      </div>
+      <div class="task-item" onclick="navigate('vocab')">
+        <div class="task-icon pending">⭕</div>
+        <div class="task-info"><h4>单词听写 Unit 3</h4><p>15个单词</p></div>
+      </div>
+      <div class="task-item" onclick="navigate('scenarios')">
+        <div class="task-icon pending">⭕</div>
+        <div class="task-info"><h4>情景对话：购物</h4><p>AI 口语练习</p></div>
+      </div>
+    </div>
+
+    <!-- 快捷入口 -->
+    <div class="card-title" style="padding:0 4px;margin-top:16px">快捷入口</div>
+    <div class="grid-3">
+      <div class="grid-item" onclick="navigate('textbook')">
+        <div class="grid-icon" style="background:#e8f0fe">📖</div>
+        <div class="grid-label">同步课本</div>
+      </div>
+      <div class="grid-item" onclick="navigate('pronunciation')">
+        <div class="grid-icon" style="background:#e8f8e8">🎤</div>
+        <div class="grid-label">AI跟读</div>
+      </div>
+      <div class="grid-item" onclick="navigate('scenarios')">
+        <div class="grid-icon" style="background:#f3e8ff">💬</div>
+        <div class="grid-label">AI口语</div>
+      </div>
+      <div class="grid-item" onclick="navigate('vocab')">
+        <div class="grid-icon" style="background:#fff3e0">📝</div>
+        <div class="grid-label">单词</div>
+      </div>
+      <div class="grid-item" onclick="navigate('listening')">
+        <div class="grid-icon" style="background:#e0f7fa">🎧</div>
+        <div class="grid-label">听力</div>
+      </div>
+      <div class="grid-item" onclick="navigate('report')">
+        <div class="grid-icon" style="background:#ffe8e8">📊</div>
+        <div class="grid-label">报告</div>
+      </div>
+    </div>
+
+    <!-- 打卡 -->
+    <div class="card" style="display:flex;align-items:center;gap:16px;margin-top:16px">
+      <div style="background:#e8f0fe;padding:12px;border-radius:16px">✅</div>
+      <div style="flex:1">
+        <div style="font-weight:600">今日学习打卡</div>
+        <div style="font-size:13px;color:#909399">已学习 45 分钟 · 完成 3/5 项</div>
+      </div>
+      <button class="btn btn-primary" style="padding:8px 20px;font-size:14px" onclick="alert('打卡成功！🔥 连续打卡 5 天')">打卡</button>
+    </div>
+
+    <!-- AI 推荐 -->
+    <div class="card-title" style="padding:0 4px;margin-top:16px">AI 推荐</div>
+    <div style="display:flex;gap:12px;overflow-x:auto;padding-bottom:8px">
+      <div class="card" style="min-width:200px;flex-shrink:0">
+        <div style="color:#4A90D9;font-size:12px;font-weight:600">📚 复习</div>
+        <div style="font-weight:600;margin-top:8px">复习 Unit 3 单词</div>
+        <div style="font-size:12px;color:#909399;margin-top:4px">3天未复习，共8个单词</div>
+      </div>
+      <div class="card" style="min-width:200px;flex-shrink:0">
+        <div style="color:#52c41a;font-size:12px;font-weight:600">🎤 练习</div>
+        <div style="font-weight:600;margin-top:8px">跟读训练 Unit 3</div>
+        <div style="font-size:12px;color:#909399;margin-top:4px">薄弱音素 /θ/ /ð/ 需加强</div>
+      </div>
+      <div class="card" style="min-width:200px;flex-shrink:0">
+        <div style="color:#fa8c16;font-size:12px;font-weight:600">📖 新课</div>
+        <div style="font-weight:600;margin-top:8px">Unit 4 新课文</div>
+        <div style="font-size:12px;color:#909399;margin-top:4px">已完成 Unit 3</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== 课本页 ====== -->
+<div class="page" id="page-textbook">
+  <div class="header">
+    <div class="header-title" onclick="navigate('home')" style="cursor:pointer">← 同步课本</div>
+    <div></div>
+  </div>
+  <div style="text-align:center;padding:16px;background:#e8f0fe">
+    <div style="font-size:18px;font-weight:bold">人教 PEP 三年级上册</div>
+    <div style="font-size:13px;color:#909399;margin-top:4px">6个单元 · 12篇课文</div>
+  </div>
+  <div class="grade-selector">
+    <span class="grade-chip active">全部</span>
+    <span class="grade-chip">Unit 1</span>
+    <span class="grade-chip">Unit 2</span>
+    <span class="grade-chip">Unit 3</span>
+    <span class="grade-chip">Unit 4</span>
+    <span class="grade-chip">Unit 5</span>
+    <span class="grade-chip">Unit 6</span>
+  </div>
+  <div class="lesson-item" onclick="showLessonDetail()">
+    <div class="lesson-icon" style="background:#e8f8e8">✅</div>
+    <div class="lesson-info"><h4>Lesson 1 Hello!</h4><p>第2页 · Unit 1</p></div>
+  </div>
+  <div class="lesson-item" onclick="showLessonDetail()">
+    <div class="lesson-icon" style="background:#e8f0fe">📖</div>
+    <div class="lesson-info"><h4>Lesson 2</h4><p>第4页 · Unit 1</p></div>
+  </div>
+  <div class="lesson-item">
+    <div class="lesson-icon" style="background:#f5f5f5">🔒</div>
+    <div class="lesson-info"><h4>Lesson 3</h4><p>第6页 · Unit 1</p></div>
+  </div>
+</div>
+
+<!-- ====== 课本详情页 ====== -->
+<div class="page" id="page-lesson">
+  <div class="header">
+    <div class="header-title" onclick="navigate('textbook')" style="cursor:pointer">← Lesson 1</div>
+    <div class="header-actions">
+      <span style="cursor:pointer;padding:4px" onclick="toggleChinese()" id="zhBtn">🇨🇳</span>
+      <span style="cursor:pointer;padding:4px" onclick="toggleSpeed()" id="speedBtn">1.0x</span>
+    </div>
+  </div>
+  <!-- 播放器 -->
+  <div style="padding:12px 16px;background:#fff;border-bottom:1px solid #f0f0f0">
+    <div style="display:flex;align-items:center;justify-content:center;gap:8px">
+      <span style="cursor:pointer;font-size:12px;color:#909399">🔁</span>
+      <span style="cursor:pointer;font-size:20px">⏮</span>
+      <span style="background:#4A90D9;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;color:#fff">▶</span>
+      <span style="cursor:pointer;font-size:20px">⏭</span>
+      <span style="cursor:pointer;font-size:12px;color:#909399">🔁</span>
+    </div>
+    <div style="display:flex;align-items:center;margin-top:8px;gap:8px">
+      <span style="font-size:12px;color:#999" id="sentenceCounter">1/3</span>
+      <div style="flex:1;height:4px;background:#f0f0f0;border-radius:2px"><div style="width:33%;height:100%;background:#4A90D9;border-radius:2px"></div></div>
+      <span style="font-size:12px;color:#999" onclick="toggleSpeed()" style="cursor:pointer" id="speedDisplay">1.0x</span>
+    </div>
+  </div>
+  <!-- 句子列表 -->
+  <div style="padding:16px" id="sentenceList">
+    <div class="card" style="border:2px solid #4A90D9;margin:0 0 8px" id="sentence1">
+      <p style="font-size:18px;font-weight:600;color:#4A90D9" id="en1">Hello, I'm Mike.</p>
+      <p style="font-size:15px;color:#666;margin-top:8px" id="zh1">你好，我是迈克。</p>
+    </div>
+    <div class="card" style="margin:0 0 8px" id="sentence2">
+      <p style="font-size:16px" id="en2">What's your name?</p>
+      <p style="font-size:15px;color:#666;margin-top:8px" id="zh2">你叫什么名字？</p>
+    </div>
+    <div class="card" style="margin:0 0 8px" id="sentence3">
+      <p style="font-size:16px" id="en3">My name's Sarah.</p>
+      <p style="font-size:15px;color:#666;margin-top:8px" id="zh3">我叫萨拉。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ====== AI跟读评测 ====== -->
+<div class="page" id="page-pronunciation">
+  <div class="header">
+    <div class="header-title" onclick="navigate('home')" style="cursor:pointer">← 跟读测评</div>
+    <div></div>
+  </div>
+  <!-- 关卡 -->
+  <div class="card">
+    <div style="font-weight:600;margin-bottom:12px">关卡进度</div>
+    <div style="display:flex;justify-content:center;gap:8px">
+      <span style="width:32px;height:32px;border-radius:16px;background:#52c41a;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff">✅</span>
+      <span style="width:32px;height:32px;border-radius:16px;background:#52c41a;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff">✅</span>
+      <span style="width:32px;height:32px;border-radius:16px;background:#52c41a;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff">✅</span>
+      <span style="width:32px;height:32px;border-radius:16px;background:#4A90D9;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff">🎤</span>
+      <span style="width:32px;height:32px;border-radius:16px;background:#f0f0f0;display:flex;align-items:center;justify-content:center;font-size:14px">🔒</span>
+      <span style="width:32px;height:32px;border-radius:16px;background:#f0f0f0;display:flex;align-items:center;justify-content:center;font-size:14px">🔒</span>
+    </div>
+    <div style="text-align:center;font-size:13px;color:#999;margin-top:8px">3/6 已完成</div>
+  </div>
+  <!-- 操作 -->
+  <div style="display:flex;gap:12px;margin:0 16px">
+    <button class="btn btn-primary" style="flex:1;background:#52c41a" onclick="showEval()">▶ 整课测评</button>
+    <button class="btn btn-primary" style="flex:1;background:#fa8c16" onclick="showEval()">🔀 随机抽查</button>
+  </div>
+  <!-- 句子 -->
+  <div style="padding:16px">
+    <div style="font-weight:600;margin-bottom:12px">句子列表</div>
+    <div class="lesson-item" onclick="showEval()">
+      <span style="font-size:24px;color:#52c41a">✅</span>
+      <div style="flex:1;margin-left:12px"><h4>Hello, I'm Mike.</h4><p style="font-size:12px;color:#999">你好，我是迈克。</p></div>
+      <span style="color:#52c41a;font-weight:bold">92分</span>
+    </div>
+    <div class="lesson-item" onclick="showEval()">
+      <span style="font-size:24px;color:#52c41a">✅</span>
+      <div style="flex:1;margin-left:12px"><h4>What's your name?</h4><p style="font-size:12px;color:#999">你叫什么名字？</p></div>
+      <span style="color:#52c41a;font-weight:bold">88分</span>
+    </div>
+    <div class="lesson-item" onclick="showEval()">
+      <span style="font-size:24px;color:#4A90D9">🎤</span>
+      <div style="flex:1;margin-left:12px"><h4>My name's Sarah.</h4><p style="font-size:12px;color:#999">我叫萨拉。</p></div>
+      <span style="font-size:20px">⟩</span>
+    </div>
+    <div class="lesson-item">
+      <span style="font-size:24px;color:#ddd">🔒</span>
+      <div style="flex:1;margin-left:12px"><h4 style="color:#ccc">Nice to meet you!</h4></div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== 单句评测结果 ====== -->
+<div class="page" id="page-eval">
+  <div class="header">
+    <div class="header-title" onclick="navigate('pronunciation')" style="cursor:pointer">← 评测结果</div>
+    <div></div>
+  </div>
+  <!-- 原文 -->
+  <div class="card" style="text-align:center">
+    <p style="font-size:20px;font-weight:bold">My name's Sarah.</p>
+    <p style="font-size:15px;color:#909399;margin-top:4px">我叫萨拉。</p>
+  </div>
+  <!-- 总分 -->
+  <div class="card">
+    <div class="score-display">
+      <div class="score-num">85</div>
+      <div class="score-label">总分</div>
+    </div>
+    <div class="dimension-row">
+      <div class="dim-item">
+        <div class="dim-circle" style="background:#e8f8e8;color:#52c41a">82</div>
+        <div class="dim-label">准确度</div>
+      </div>
+      <div class="dim-item">
+        <div class="dim-circle" style="background:#e8f8e8;color:#52c41a">90</div>
+        <div class="dim-label">流利度</div>
+      </div>
+      <div class="dim-item">
+        <div class="dim-circle" style="background:#e8f8e8;color:#52c41a">88</div>
+        <div class="dim-label">完整度</div>
+      </div>
+      <div class="dim-item">
+        <div class="dim-circle" style="background:#fff3e0;color:#fa8c16">78</div>
+        <div class="dim-label">语调</div>
+      </div>
+    </div>
+  </div>
+  <!-- 逐词 -->
+  <div class="card">
+    <div style="font-weight:600;margin-bottom:12px">逐词分析</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <div class="word-chip" style="background:#e8f8e8;color:#52c41a;border:1px solid #b7eb8f">My</div>
+      <div class="word-chip" style="background:#e8f8e8;color:#52c41a;border:1px solid #b7eb8f">name's</div>
+      <div class="word-chip" style="background:#fff3e0;color:#fa8c16;border:1px solid #ffe7ba">
+        Sarah
+        <span style="font-size:10px">/s/ → /ʃ/</span>
+      </div>
+      <div class="word-chip" style="background:#e8f8e8;color:#52c41a;border:1px solid #b7eb8f">.</div>
+    </div>
+  </div>
+  <!-- 建议 -->
+  <div class="card" style="background:#e8f0fe;margin-top:16px">
+    <div style="display:flex;gap:8px">
+      <span>💡</span>
+      <div>
+        <div style="font-weight:600;margin-bottom:4px">优化建议</div>
+        <div style="font-size:14px">注意 "Sarah" 中 /s/ 的发音，不要发成 /ʃ/。</div>
+      </div>
+    </div>
+  </div>
+  <!-- 操作 -->
+  <div style="display:flex;gap:12px;padding:16px">
+    <button class="btn btn-outline" style="flex:1;font-size:13px">🔄 再试一次</button>
+    <button class="btn btn-outline" style="flex:1;font-size:13px">🎧 听录音</button>
+    <button class="btn btn-primary" style="flex:1;font-size:13px">➡️ 完成</button>
+  </div>
+</div>
+
+<!-- ====== 底部导航 ====== -->
+<div class="bottom-nav">
+  <div class="nav-item active" onclick="navigate('home')">
+    <span class="icon">🏠</span> 首页
+  </div>
+  <div class="nav-item" onclick="navigate('textbook')">
+    <span class="icon">📖</span> 学习
+  </div>
+  <div class="nav-item" onclick="navigate('scenarios')">
+    <span class="icon">💬</span> 口语
+  </div>
+  <div class="nav-item" onclick="navigate('report')">
+    <span class="icon">📊</span> 报告
+  </div>
+</div>
+
+</div>
+
+<script>
+let showChinese = true;
+let speed = 1.0;
+let isCodeSent = false;
+
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  // 更新底部导航
+  const navMap = { home:0, textbook:1, scenarios:2, report:3, pronunciation:1, eval:1, lesson:1, vocab:1, listening:1 };
+  if (navMap[page] !== undefined) {
+    document.querySelectorAll('.nav-item').forEach((n, i) => n.classList.toggle('active', i === navMap[page]));
+  }
+}
+
+function sendCode() {
+  const btn = document.getElementById('loginBtn');
+  if (!isCodeSent) {
+    document.getElementById('codeGroup').style.display = 'flex';
+    isCodeSent = true;
+    btn.textContent = '登录';
+    let count = 60;
+    const codeBtn = document.getElementById('codeBtn');
+    codeBtn.textContent = count + 's';
+    const timer = setInterval(() => {
+      count--;
+      codeBtn.textContent = count + 's';
+      if (count <= 0) { clearInterval(timer); codeBtn.textContent = '重新获取'; }
+    }, 1000);
+  } else {
+    alert('登录成功！🎉');
+    navigate('home');
+  }
+}
+
+function showLessonDetail() {
+  navigate('lesson');
+}
+
+function showEval() {
+  navigate('eval');
+}
+
+function toggleChinese() {
+  showChinese = !showChinese;
+  document.getElementById('zhBtn').style.opacity = showChinese ? '1' : '0.3';
+  for (let i = 1; i <= 3; i++) {
+    const el = document.getElementById('zh' + i);
+    if (el) el.style.display = showChinese ? 'block' : 'none';
+  }
+}
+
+function toggleSpeed() {
+  const speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+  const idx = speeds.indexOf(speed);
+  speed = speeds[(idx + 1) % speeds.length];
+  document.getElementById('speedBtn').textContent = speed + 'x';
+  document.getElementById('speedDisplay').textContent = speed + 'x';
+}
+
+// 点击年级选择
+document.querySelectorAll('.grade-chip').forEach(c => {
+  c.addEventListener('click', function() {
+    document.querySelectorAll('.grade-chip').forEach(x => x.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>

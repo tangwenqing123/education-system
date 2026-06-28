@@ -1,0 +1,17 @@
+.dart_tool/
+.packages
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+.vscode/
+*.log
+*.svg.png
+.metadata
+coverage/
+android/local.properties
+ios/Pods/
+ios/.symlinks/
+test/.test_runner/
